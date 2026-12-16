@@ -275,6 +275,17 @@ double wxEcEngine::ConvertToRadian(double angle)
     }
 }
 
+double wxEcEngine::ConvertFromRadian(double angle)
+{
+    switch (m_trigomode)
+    {
+        case wxECA_DEGREE:      return angle*180.0/M_PI;
+        case wxECA_GRADIAN:     return angle*200.0/M_PI;
+        case wxECA_RADIAN:
+        default:                return angle;
+    }
+}
+
 wxUint32 wxEcEngine::CountChar(wxString *input, wxChar what)
 {
     wxUint32 result = 0;
@@ -389,7 +400,7 @@ bool wxEcEngine::IsValid(wxString *expression)
 void wxEcEngine::LeftPool(int offset)
 {
     int i;
-    for (i=offset+1 ; i<=wxECD_STACKMAX ; i++)
+    for (i=offset+1 ; i<wxECD_STACKMAX ; i++)
         m_pool[i] = m_pool[i+1];
 }
 
@@ -554,28 +565,26 @@ bool wxEcEngine::ApplyFunction(wxString *function, double *value)
             *value = tan(ConvertToRadian(*value));
             break;
         case 1633906547: //acos
-            *value = ConvertToRadian(*value);
-            if ((*value <= -M_PI/2.0) || (*value >= M_PI/2.0))
+            if ((*value < -1.0) || (*value > 1.0))
                 m_errorcode = wxECE_DOMAINERROR;
             else
-                *value = acos(*value);
+                *value = ConvertFromRadian(acos(*value));
             break;
         case 1634953582: //asin
-            *value = ConvertToRadian(*value);
-            if ((*value <= -M_PI/2.0) || (*value >= M_PI/2.0))
+            if ((*value < -1.0) || (*value > 1.0))
                 m_errorcode = wxECE_DOMAINERROR;
             else
-                *value = asin(*value);
+                *value = ConvertFromRadian(asin(*value));
             break;
         case 1635017070: //atan
-            *value = atan(ConvertToRadian(*value));
+            *value = ConvertFromRadian(atan(*value));
             break;
     //hyperbolic trigonometry
         case 1668248424: //cosh
             *value = cosh(*value);
             break;
         case 1936289384: //sinh
-            *value = cosh(*value);
+            *value = sinh(*value);
             break;
         case 1952542312: //tanh
             *value = tanh(*value);
@@ -691,7 +700,12 @@ double wxEcEngine::evalf(wxString *expression)
             index = buffer.Len();
 
         value = buffer.Mid(0, index);
-        if (value.Last() == wxT('#'))
+        if (terms >= wxECD_STACKMAX)
+        {
+            m_errorcode = wxECE_STACKERROR;
+            break;
+        }
+        if (!value.IsEmpty() && value.Last() == wxT('#'))
         {
             m_pool[terms] = m_antecomp[m_offset - sharps.NumDeclared + sharps.ID];
             sharps.ID++;

@@ -135,6 +135,7 @@ private:
     wxArrayString NeededSentences;
     wxArrayString NeededSentencesMinusReceived;
     ReceivedSentences ReceivedSentencesMap;
+    wxArrayString SentSentences; // own output that OpenCPN has not sent back yet
     wxString VarAlphaDigit;
     wxString VarAlpha;
     wxString VarDigit;

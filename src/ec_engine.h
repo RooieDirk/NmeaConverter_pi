@@ -70,6 +70,7 @@ class WXDLLEXPORT wxEcEngine
         wxEcPosition BracketLookup(wxString *expression);
         wxUint32 CountChar(wxString *input, wxChar what);
         double ConvertToRadian(double angle);
+        double ConvertFromRadian(double angle);
         long FindConstant(wxString name);
         long FindOperator(wxString *expression);
         unsigned long Function2ID(wxString *function);
