@@ -47,6 +47,11 @@
 #include <wx/listctrl.h>
 #include <wx/fileconf.h>
 #include <wx/spinctrl.h>
+
+// Check boxes in a list: not in wxWidgets before 3.1.1, nor in OpenCPN's for Android
+#if wxCHECK_VERSION(3, 1, 1) && !defined(__OCPN__ANDROID__)
+#define LIST_HAS_CHECKBOXES
+#endif
 //----------------------------------------------------------------------------------------------------------
 //    The PlugIn Class Definition
 //----------------------------------------------------------------------------------------------------------

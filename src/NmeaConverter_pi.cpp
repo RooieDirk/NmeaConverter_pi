@@ -688,7 +688,7 @@ BEGIN_EVENT_TABLE( PreferenceDlg, wxDialog )
     EVT_BUTTON( ID_BUTTON_DEL, PreferenceDlg::OnButtonDelClick )
     EVT_BUTTON( ID_BUTTON_OK, PreferenceDlg::OnButtonOkClick )
     EVT_LIST_ITEM_SELECTED( ID_LISTCTRL, PreferenceDlg::OnListViewSelected )
-#if wxCHECK_VERSION(3, 1, 0)
+#ifdef LIST_HAS_CHECKBOXES
     EVT_LIST_ITEM_CHECKED( ID_LISTCTRL, PreferenceDlg::OnListViewChecked )
     EVT_LIST_ITEM_UNCHECKED( ID_LISTCTRL, PreferenceDlg::OnListViewChecked )
 #endif
@@ -750,12 +750,14 @@ void PreferenceDlg::CreateControls()
 
     itemListView = new wxListView( itemDialog1, ID_LISTCTRL, wxDefaultPosition, wxSize(560, 150), wxLC_REPORT|wxLC_SINGLE_SEL );
     itemBoxSizer2->Add(itemListView, 1, wxGROW|wxALL, 5);
-#if wxCHECK_VERSION(3, 1, 0)
+#ifdef LIST_HAS_CHECKBOXES
     // The check box of a formula enables it. Where the list can't show check boxes,
     // the edit dialog still can.
     itemListView->EnableCheckBoxes();
-#endif
     itemListView->InsertColumn(0, _("On"), wxLIST_FORMAT_LEFT, 60);
+#else
+    itemListView->InsertColumn(0, wxEmptyString, wxLIST_FORMAT_LEFT, 60);
+#endif
     itemListView->InsertColumn(1, _("Title"), wxLIST_FORMAT_LEFT, 150);
     itemListView->InsertColumn(2, _("Formula"), wxLIST_FORMAT_LEFT, 330);
 
@@ -847,7 +849,7 @@ void PreferenceDlg::OnListViewSelected( wxListEvent& event )
 void PreferenceDlg::OnListViewChecked( wxListEvent& event )
 {
     event.Skip();
-#if wxCHECK_VERSION(3, 1, 0)
+#ifdef LIST_HAS_CHECKBOXES
     long index;
     if ( updatingList || !itemListView->GetItemText( event.GetIndex() ).ToLong( &index ) )
         return;
@@ -864,9 +866,14 @@ void PreferenceDlg::UpdateListCtrFromMap()
     {
         long itemIndex = itemListView->InsertItem(0, wxString::Format( wxT("%i"),pi->objit->first ) ); //want this for col. 1
         wxString a = pi->objit->second->GetFormatStr();
-        itemListView->SetItem(itemIndex, 1, pi->objit->second->Title );
+        wxString title = pi->objit->second->Title;
+#ifndef LIST_HAS_CHECKBOXES
+        if ( !pi->objit->second->IsEnabled() )
+            title = ( title + " " + _("(off)") ).Trim( false );
+#endif
+        itemListView->SetItem(itemIndex, 1, title );
         itemListView->SetItem(itemIndex, 2, a );
-#if wxCHECK_VERSION(3, 1, 0)
+#ifdef LIST_HAS_CHECKBOXES
         itemListView->CheckItem( itemIndex, pi->objit->second->IsEnabled() );
 #endif
     }
