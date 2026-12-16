@@ -260,6 +260,8 @@ bool NmeaConverter_pi::SaveConfig( void )
             pConf->Write( _T("SendMode"),int(CurrObj->GetSendMode() ) );
             pConf->Write( _T("RepeatTime"),int(CurrObj->GetRepeatTime() ) );
             pConf->Write( _T("CalcDegrees"),bool(CurrObj->UseDegrees ) );
+            pConf->Write( _T("Title"),CurrObj->Title );
+            pConf->Write( _T("Enabled"),CurrObj->IsEnabled() );
             i++;
         }
         return true;
@@ -288,7 +290,12 @@ bool NmeaConverter_pi::LoadConfig( void )
             pConf->Read( _T("RepeatTime"), &RepTime, 1 );
             bool UseDeg;
             pConf->Read( _T("CalcDegrees"), &UseDeg, false );
-              AddObjectToMap( new nmeaSendObj( this, FormatS), SentenceSendMode(SendModeInt), RepTime, UseDeg  );
+            bool Enable;
+            pConf->Read( _T("Enabled"), &Enable, true );
+            nmeaSendObj* object = new nmeaSendObj( this, FormatS );
+            pConf->Read( _T("Title"), &object->Title, wxEmptyString );
+            object->SetEnabled( Enable );
+            AddObjectToMap( object, SentenceSendMode(SendModeInt), RepTime, UseDeg );
 
         }
         return true;
@@ -306,6 +313,7 @@ nmeaSendObj::nmeaSendObj(NmeaConverter_pi* pi, wxString FormatStr)
     plugin = pi;
     DlgActive = false;
     UseDegrees = false;
+    Enabled = true;
     SendMode = ALLVAL;
     RepeatTime = 1;
     p_timer = NULL;
@@ -410,6 +418,8 @@ void nmeaSendObj::SetNMEASentence(wxString &sentence)
         SentSentences.RemoveAt( own );
         return;
     }
+    if ( !Enabled && !DlgActive )
+        return;
 
     unsigned int i = 0;
     while ( i < NeededSentences.GetCount() )
@@ -466,6 +476,10 @@ static wxString FormatNumber( double value, size_t decimals, size_t minDigits )
 
 void nmeaSendObj::ComputeOutputSentence()
 {
+    // Disabled: send nothing. In the dialog it is still calculated, to show the result.
+    if ( !Enabled && !DlgActive )
+        return;
+
     wxString sendFormat = FormatString;
     //iterate through variables and update values
     //The variablesArray is set in SetFormatString()
@@ -579,6 +593,8 @@ int  nmeaSendObj::ShowModal (wxWindow* parent)
     SentenceSendMode temp_SendMode = SendMode;
     int temp_RepeatTime = RepeatTime;
     bool temp_UseDegrees = UseDegrees;
+    wxString temp_Title = Title;
+    bool temp_Enabled = Enabled;
 
     if( plugin->p_nmeaSendObjectDlg == NULL)
         plugin->p_nmeaSendObjectDlg = new nmeaSendObjectDlg( parent );
@@ -590,6 +606,8 @@ int  nmeaSendObj::ShowModal (wxWindow* parent)
     {
         SetFormatString(temp_FormatString);
         UseDegrees = temp_UseDegrees;
+        Title = temp_Title;
+        SetEnabled(temp_Enabled);
         RepeatTime = temp_RepeatTime;
         SetSendMode(temp_SendMode); // also starts or stops the timer
     }
@@ -615,6 +633,17 @@ void nmeaSendObj::SetSendMode(SentenceSendMode mode)
         if ( p_timer != NULL )
             p_timer->Stop();
 }
+void nmeaSendObj::SetEnabled( bool enable )
+{
+    if ( enable && !Enabled )
+    {
+        // Don't start with data from before it was disabled
+        ReceivedSentencesMap.clear();
+        NeededSentencesMinusReceived = NeededSentences;
+    }
+    Enabled = enable;
+}
+
 void nmeaSendObj::SetRepeatTime( int rtime)
 {
     RepeatTime = rtime;
@@ -659,6 +688,10 @@ BEGIN_EVENT_TABLE( PreferenceDlg, wxDialog )
     EVT_BUTTON( ID_BUTTON_DEL, PreferenceDlg::OnButtonDelClick )
     EVT_BUTTON( ID_BUTTON_OK, PreferenceDlg::OnButtonOkClick )
     EVT_LIST_ITEM_SELECTED( ID_LISTCTRL, PreferenceDlg::OnListViewSelected )
+#if wxCHECK_VERSION(3, 1, 0)
+    EVT_LIST_ITEM_CHECKED( ID_LISTCTRL, PreferenceDlg::OnListViewChecked )
+    EVT_LIST_ITEM_UNCHECKED( ID_LISTCTRL, PreferenceDlg::OnListViewChecked )
+#endif
 
 END_EVENT_TABLE()
 
@@ -706,6 +739,7 @@ void PreferenceDlg::CreateControls()
 {
 ////@begin PreferenceDlg content construction
     PreferenceDlg* itemDialog1 = this;
+    updatingList = false;
 
     wxBoxSizer* itemBoxSizer2 = new wxBoxSizer(wxVERTICAL);
     itemDialog1->SetSizer(itemBoxSizer2);
@@ -714,18 +748,16 @@ void PreferenceDlg::CreateControls()
 
     itemBoxSizer2->Add(itemCheckBoxUseChecksum, 0, wxALIGN_CENTER_HORIZONTAL|wxALL, 5);
 
-    itemListView = new wxListView( itemDialog1, ID_LISTCTRL, wxDefaultPosition, wxSize(100, 100), wxLC_REPORT|wxLC_NO_HEADER|wxLC_SINGLE_SEL );
-    itemBoxSizer2->Add(itemListView, 0, wxGROW|wxALL, 5);
-         // Add first column
-        wxListItem col0;
-        col0.SetId(0);
-        col0.SetWidth(50);
-        itemListView->InsertColumn(0, col0);
-        // Add second column
-        wxListItem col1;
-        col1.SetId(1);
-        col1.SetWidth(330);
-        itemListView->InsertColumn(1, col1);
+    itemListView = new wxListView( itemDialog1, ID_LISTCTRL, wxDefaultPosition, wxSize(560, 150), wxLC_REPORT|wxLC_SINGLE_SEL );
+    itemBoxSizer2->Add(itemListView, 1, wxGROW|wxALL, 5);
+#if wxCHECK_VERSION(3, 1, 0)
+    // The check box of a formula enables it. Where the list can't show check boxes,
+    // the edit dialog still can.
+    itemListView->EnableCheckBoxes();
+#endif
+    itemListView->InsertColumn(0, _("On"), wxLIST_FORMAT_LEFT, 60);
+    itemListView->InsertColumn(1, _("Title"), wxLIST_FORMAT_LEFT, 150);
+    itemListView->InsertColumn(2, _("Formula"), wxLIST_FORMAT_LEFT, 330);
 
     wxPanel* itemPanel5 = new wxPanel( itemDialog1, ID_PANEL, wxDefaultPosition, wxDefaultSize, wxSUNKEN_BORDER|wxTAB_TRAVERSAL );
     itemPanel5->SetExtraStyle(wxWS_EX_VALIDATE_RECURSIVELY);
@@ -812,15 +844,33 @@ void PreferenceDlg::OnListViewSelected( wxListEvent& event )
     UpdateGUI();
     event.Skip();
 }
+void PreferenceDlg::OnListViewChecked( wxListEvent& event )
+{
+    event.Skip();
+#if wxCHECK_VERSION(3, 1, 0)
+    long index;
+    if ( updatingList || !itemListView->GetItemText( event.GetIndex() ).ToLong( &index ) )
+        return;
+    auto object = pi->ObjectMap.find( index );
+    if ( object != pi->ObjectMap.end() )
+        object->second->SetEnabled( itemListView->IsItemChecked( event.GetIndex() ) );
+#endif
+}
 void PreferenceDlg::UpdateListCtrFromMap()
 {
+    updatingList = true; // checking items here is not the user's doing
     itemListView->DeleteAllItems();
     for( pi->objit = pi->ObjectMap.begin(); pi->objit != pi->ObjectMap.end(); ++pi->objit )
     {
         long itemIndex = itemListView->InsertItem(0, wxString::Format( wxT("%i"),pi->objit->first ) ); //want this for col. 1
         wxString a = pi->objit->second->GetFormatStr();
-        itemListView->SetItem(itemIndex, 1, a );//want this for col. 2
+        itemListView->SetItem(itemIndex, 1, pi->objit->second->Title );
+        itemListView->SetItem(itemIndex, 2, a );
+#if wxCHECK_VERSION(3, 1, 0)
+        itemListView->CheckItem( itemIndex, pi->objit->second->IsEnabled() );
+#endif
     }
+    updatingList = false;
     UpdateGUI();
 }
 void PreferenceDlg::UpdateGUI()
@@ -870,6 +920,8 @@ BEGIN_EVENT_TABLE( nmeaSendObjectDlg, wxDialog )
     EVT_BUTTON( ID_BUTTON_OK1, nmeaSendObjectDlg::OnButtonOkClick )
     EVT_BUTTON( ID_BUTTON_CANCEL, nmeaSendObjectDlg::OnButtonCancelClick )
     EVT_CHECKBOX( ID_CHECKBOXDEG, nmeaSendObjectDlg::OnUseDegreesClick )
+    EVT_CHECKBOX( ID_CHECKBOXENABLED, nmeaSendObjectDlg::OnEnabledClick )
+    EVT_TEXT( ID_TEXTCTRLTITLE, nmeaSendObjectDlg::OnTitleUpdated )
 END_EVENT_TABLE()
 
 
@@ -916,6 +968,14 @@ void nmeaSendObjectDlg::CreateControls()
 
     wxBoxSizer* itemBoxSizer2 = new wxBoxSizer(wxVERTICAL);
 
+    wxBoxSizer* titleSizer = new wxBoxSizer(wxHORIZONTAL);
+    itemBoxSizer2->Add(titleSizer, 0, wxGROW);
+    titleSizer->Add(new wxStaticText( itemDialog1, wxID_STATIC, _("Title") ), 0, wxALIGN_CENTER_VERTICAL|wxALL, 5);
+    itemTextCtrlTitle = new wxTextCtrl( itemDialog1, ID_TEXTCTRLTITLE );
+    itemTextCtrlTitle->SetMaxLength(50);
+    titleSizer->Add(itemTextCtrlTitle, 1, wxALIGN_CENTER_VERTICAL|wxALL, 5);
+    itemCheckBoxEnabled = new wxCheckBox( itemDialog1, ID_CHECKBOXENABLED, _("Enabled") );
+    titleSizer->Add(itemCheckBoxEnabled, 0, wxALIGN_CENTER_VERTICAL|wxALL, 5);
 
     itemRadioButtonVal = new wxRadioButton( itemDialog1, ID_RADIOBUTTON, _("Send after update all variables"), wxDefaultPosition, wxDefaultSize, wxRB_GROUP );
     itemRadioButtonVal->SetValue(true);
@@ -979,6 +1039,8 @@ void nmeaSendObjectDlg::SetSendObjOfThisDlg( nmeaSendObj* object)
     }
     itemSpinCtrl->SetValue( SendObjOfThisDlg->GetRepeatTime() );
     itemCheckBoxUseDegrees->SetValue( SendObjOfThisDlg->UseDegrees );
+    itemCheckBoxEnabled->SetValue( SendObjOfThisDlg->IsEnabled() );
+    itemTextCtrlTitle->ChangeValue( SendObjOfThisDlg->Title );
 }
 
 void nmeaSendObjectDlg::SetOutputStrTxt(wxString str)
@@ -1026,6 +1088,18 @@ void nmeaSendObjectDlg::OnButtonCancelClick( wxCommandEvent& event )
 void nmeaSendObjectDlg::OnUseDegreesClick ( wxCommandEvent& event )
 {
     SendObjOfThisDlg->UseDegrees = itemCheckBoxUseDegrees->GetValue();
+}
+
+void nmeaSendObjectDlg::OnEnabledClick( wxCommandEvent& event )
+{
+    SendObjOfThisDlg->SetEnabled( itemCheckBoxEnabled->GetValue() );
+    event.Skip();
+}
+
+void nmeaSendObjectDlg::OnTitleUpdated( wxCommandEvent& event )
+{
+    SendObjOfThisDlg->Title = itemTextCtrlTitle->GetValue();
+    event.Skip();
 }
 
 bool nmeaSendObjectDlg::ShowToolTips()
