@@ -121,6 +121,15 @@ wxBitmap *NmeaConverter_pi::GetPlugInBitmap()
       return _img_nmeaconverter_pi;
 }
 
+// The sentence without "*hh" at the end, if it has one
+static wxString StripChecksum( const wxString &sentence )
+{
+    size_t len = sentence.Length();
+    if ( len > 3 && sentence[len - 3] == '*' )
+        return sentence.Left( len - 3 );
+    return sentence;
+}
+
 void NmeaConverter_pi::SetNMEASentence(wxString &sentence)
 {
     wxString s = sentence; //local copy of sentence
@@ -137,6 +146,8 @@ void NmeaConverter_pi::SetNMEASentence(wxString &sentence)
     }
     else
     {
+        // Not checked, but never part of the last field
+        s = StripChecksum( s );
         for ( auto const &ent1 : ObjectMap)
                 ent1.second->SetNMEASentence(s);
     }
@@ -382,15 +393,6 @@ void nmeaSendObj::SplitStringAlphaDigit(wxString theStr, wxString &alpha, long &
         else if ( VarDigit.Find(theStr.Mid(i,1)) != wxNOT_FOUND )
             digit.Append( theStr.Mid(i,1) );
     if(!digit.ToLong(&digiti)) { digiti=-1; }
-}
-
-// The sentence without "*hh" at the end, if it has one
-static wxString StripChecksum( const wxString &sentence )
-{
-    size_t len = sentence.Length();
-    if ( len > 3 && sentence[len - 3] == '*' )
-        return sentence.Left( len - 3 );
-    return sentence;
 }
 
 static int CompareLongestFirst( const wxString &a, const wxString &b )
