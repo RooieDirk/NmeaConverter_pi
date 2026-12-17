@@ -68,7 +68,7 @@ set(PACKAGE "nmeaconverter_pi")
 
 set(VERSION_MAJOR "1")
 set(VERSION_MINOR "5")
-set(VERSION_PATCH "0")
+set(VERSION_PATCH "1")
 set(VERSION_TWEAK "0")
 set(VERSION_DATE  "16/12/2026")#DD/MM/YYYY format
 set(OCPN_MIN_VERSION "ov58")
