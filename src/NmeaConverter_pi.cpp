@@ -31,6 +31,7 @@
 #include <algorithm>    // std::max
 #include <cmath>
 #include "NmeaConverter_pi.h"
+#include "title_row.h"
 #include "icons.h"
 
 extern "C" DECL_EXP opencpn_plugin* create_pi(void *ppimgr)
@@ -720,6 +721,10 @@ bool PreferenceDlg::Create( wxWindow* parent, wxWindowID id, const wxString& cap
     {
         GetSizer()->SetSizeHints(this);
     }
+#ifdef OWN_TITLE_ROW
+    itemListView->SetMinSize(wxSize(30 * GetCharWidth(), 5 * GetCharHeight()));
+    AddDialogTitleRow(this, wxSize(90 * GetCharWidth(), 25 * GetCharHeight()));
+#endif
     //Centre();
     parentwindow = parent;
     return true;
@@ -954,7 +959,9 @@ bool nmeaSendObjectDlg::Create( wxWindow* parent, wxWindowID id, const wxString&
     wxDialog::Create( parent, id, caption, pos, size, style );
 
     CreateControls();
+#ifndef OWN_TITLE_ROW
     Centre();
+#endif
     return true;
 }
 
@@ -971,7 +978,11 @@ void nmeaSendObjectDlg::Init()
 
 void nmeaSendObjectDlg::CreateControls()
 {
-    nmeaSendObjectDlg* itemDialog1 = this;
+#ifdef OWN_TITLE_ROW
+    wxWindow* itemDialog1 = NewScrolledPage( this );
+#else
+    wxWindow* itemDialog1 = this;
+#endif
 
     wxBoxSizer* itemBoxSizer2 = new wxBoxSizer(wxVERTICAL);
 
@@ -1016,17 +1027,21 @@ void nmeaSendObjectDlg::CreateControls()
 
     wxStdDialogButtonSizer* itemStdDialogButtonSizer1 = new wxStdDialogButtonSizer;
 
-    itemBoxSizer2->Add(itemStdDialogButtonSizer1, 0, wxALIGN_RIGHT|wxALL, 5);
-    wxButton* itemButton11 = new wxButton( itemDialog1, wxID_OK, _("&OK"), wxDefaultPosition, wxDefaultSize, 0 );
+    wxButton* itemButton11 = new wxButton( this, wxID_OK, _("&OK"), wxDefaultPosition, wxDefaultSize, 0 );
     itemStdDialogButtonSizer1->AddButton(itemButton11);
 
-    wxButton* itemButton12 = new wxButton( itemDialog1, wxID_CANCEL, _("&Cancel"), wxDefaultPosition, wxDefaultSize, 0 );
+    wxButton* itemButton12 = new wxButton( this, wxID_CANCEL, _("&Cancel"), wxDefaultPosition, wxDefaultSize, 0 );
     itemStdDialogButtonSizer1->AddButton(itemButton12);
 
     itemStdDialogButtonSizer1->Realize();
-    itemStdDialogButtonSizer1->Fit(this);
+#ifdef OWN_TITLE_ROW
+    itemDialog1->SetSizer(itemBoxSizer2);
+    AddDialogPage(this, itemDialog1, itemStdDialogButtonSizer1);
+#else
+    itemBoxSizer2->Add(itemStdDialogButtonSizer1, 0, wxALIGN_RIGHT|wxALL, 5);
     itemDialog1->SetSizer(itemBoxSizer2);
     itemBoxSizer2->Fit(this);
+#endif
 }
 
 void nmeaSendObjectDlg::SetSendObjOfThisDlg( nmeaSendObj* object)

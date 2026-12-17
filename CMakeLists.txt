@@ -68,7 +68,7 @@ set(PACKAGE "nmeaconverter_pi")
 
 set(VERSION_MAJOR "1")
 set(VERSION_MINOR "5")
-set(VERSION_PATCH "1")
+set(VERSION_PATCH "2")
 set(VERSION_TWEAK "0")
 set(VERSION_DATE  "16/12/2026")#DD/MM/YYYY format
 set(OCPN_MIN_VERSION "ov58")
@@ -171,6 +171,7 @@ set(SRCS
         src/icons.h
         src/icons.cpp
         src/NmeaConverter_pi.h
+        src/title_row.h
         src/NmeaConverter_pi.cpp
         src/ec_defs.h
         src/ec_engine.h
