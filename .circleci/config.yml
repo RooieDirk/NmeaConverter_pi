@@ -30,7 +30,7 @@ parameters:
 # (ci/circleci_jobs.py: every job with a deploy-code step), and
 # publication-contracts checks that every workflow builds the same jobs.
 #
-#   build-android-arm64, build-android-armhf
+#   build-android-arm64
 #   build-macos-universal
 #   build-msvc-wx32-2022, build-msvc-wx33-win64
 #   build-flatpak-x86_64-<sdk>, build-flatpak-aarch64-<sdk>   sdk: 22.08 24.08 25.08 26.08
@@ -74,8 +74,6 @@ workflows:
         jobs:
           - build-android-arm64:
               <<: *std-filters
-          - build-android-armhf:
-              <<: *std-filters
           - build-macos-universal:
               <<: *std-filters
           - build-msvc-wx32-2022:
@@ -107,7 +105,6 @@ workflows:
           - publication-stage:
               requires: &all-builds
                 - build-android-arm64
-                - build-android-armhf
                 - build-macos-universal
                 - build-msvc-wx32-2022
                 - build-msvc-wx33-win64
@@ -131,8 +128,6 @@ workflows:
           - publication-preflight:
               <<: *release-filters
           - build-android-arm64:
-              <<: *release-filters
-          - build-android-armhf:
               <<: *release-filters
           - build-macos-universal:
               <<: *release-filters
@@ -167,7 +162,6 @@ workflows:
                 - publication-contracts
                 - publication-preflight
                 - build-android-arm64
-                - build-android-armhf
                 - build-macos-universal
                 - build-msvc-wx32-2022
                 - build-msvc-wx33-win64
@@ -207,8 +201,6 @@ workflows:
         unless: << pipeline.parameters.only >>
         jobs:
           - build-android-arm64:
-              <<: *tag-filters
-          - build-android-armhf:
               <<: *tag-filters
           - build-macos-universal:
               <<: *tag-filters
@@ -255,7 +247,6 @@ workflows:
         when: << pipeline.parameters.only >>
         jobs:
           - build-android-arm64
-          - build-android-armhf
           - build-macos-universal
           - build-msvc-wx32-2022
           - build-msvc-wx33-win64
@@ -596,20 +587,6 @@ jobs:
         - checkout
         - run: chmod a+x ci/*.sh
         - run: bash ci/circleci-build-android-arm64.sh
-        - deploy-code
-    build-android-armhf:
-        docker:
-        - image: cimg/android:2022.12-ndk
-        resource_class: large
-        environment:
-            OCPN_TARGET: android-armhf
-            DEPLOY_USE_ORB: true
-            INSTALL_PYTHON: true
-        steps:
-        - skip-unless-selected
-        - checkout
-        - run: chmod a+x ci/*.sh
-        - run: bash ci/circleci-build-android-armhf.sh
         - deploy-code
     build-macos-universal:
         macos:
