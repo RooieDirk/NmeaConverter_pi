@@ -27,6 +27,7 @@ def module(name, filename):
 prepare = module("catalogue_prepare", "prepare-alpha-artifacts.py")
 embed = module("catalogue_embed", "embed-package-metadata.py")
 catalogue = module("catalogue_pr", "catalogue-pull-request.py")
+translations = module("catalogue_translations", "translations.py")
 SCHEMA = Path(__file__).parents[1] / "catalogue" / "ocpn-plugin.xsd"
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@invalid", "-c", "init.defaultBranch=master",
        "-c", "core.autocrlf=false"]
@@ -130,6 +131,8 @@ class CataloguePullRequest(unittest.TestCase):
                 item = tarfile.TarInfo("lib/" + library_for(job))
                 item.size = 7
                 output.addfile(item, io.BytesIO(b"library"))
+                for language in translations.languages():
+                    output.addfile(tarfile.TarInfo(f"share/locale/{language}/LC_MESSAGES/opencpn-{PACKAGE}.mo"))
             root = ET.Element("plugin", version="1")
             target = TARGETS[job]
             fields = {"name": PROFILE["name"], "version": version, "release": "0",

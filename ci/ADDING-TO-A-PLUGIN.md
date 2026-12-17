@@ -41,6 +41,7 @@ ci/prepare-publication-artifacts.py ci/stage-reviewed-artifacts.sh
 ci/validate-catalogue-packages.py   ci/publish_stage.py
 ci/publish_upload.py                ci/fetch-xml.sh
 ci/circleci_jobs.py                 ci/plugin_identity.py
+ci/translations.py
 ci/ocpn-plugins.xsd                 ci/ocpn-plugin.xsd
 ci/catalogue/ocpn-plugin.xsd        ci/tests/
 ci/RELEASE-PIPELINE.md              ci/PUBLISHING.md
