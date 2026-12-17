@@ -47,6 +47,11 @@
 #include <wx/listctrl.h>
 #include <wx/fileconf.h>
 #include <wx/spinctrl.h>
+
+// Check boxes in a list: not in wxWidgets before 3.1.1, nor in OpenCPN's for Android
+#if wxCHECK_VERSION(3, 1, 1) && !defined(__OCPN__ANDROID__)
+#define LIST_HAS_CHECKBOXES
+#endif
 //----------------------------------------------------------------------------------------------------------
 //    The PlugIn Class Definition
 //----------------------------------------------------------------------------------------------------------
@@ -129,18 +134,23 @@ public:
     int GetRepeatTime(){ return RepeatTime;}
     NmeaConverter_pi* plugin;
     bool UseDegrees;
+    wxString Title; // only to recognize the formula in the list
+    bool IsEnabled(){ return Enabled;}
+    void SetEnabled( bool enable );
 private:
     wxString FormatString;
     wxArrayString NeededVariables;
     wxArrayString NeededSentences;
     wxArrayString NeededSentencesMinusReceived;
     ReceivedSentences ReceivedSentencesMap;
+    wxArrayString SentSentences; // own output that OpenCPN has not sent back yet
     wxString VarAlphaDigit;
     wxString VarAlpha;
     wxString VarDigit;
     //wxTimer* m_timer;
     bool DlgActive;
     bool ValidFormatStr;
+    bool Enabled; // a disabled formula is kept, but sends nothing
 
     SentenceSendMode SendMode;
     int RepeatTime;
@@ -213,6 +223,7 @@ public:
     void OnButtonDelClick( wxCommandEvent& event );
     void OnButtonOkClick( wxCommandEvent& event );
     void OnListViewSelected( wxListEvent& event );
+    void OnListViewChecked( wxListEvent& event );
     void UpdateListCtrFromMap();
     void UpdateGUI();
 
@@ -223,6 +234,7 @@ private:
     wxArrayString itemListBoxStrings;
     wxCheckBox* itemCheckBoxUseChecksum;
     wxListView* itemListView;
+    bool updatingList;
     wxListItem col0;
     wxListItem col1;
     wxButton* itemButtonEdit;
@@ -244,6 +256,8 @@ private:
 #define ID_BUTTON_OK1 10005
 #define ID_BUTTON_CANCEL 10006
 #define ID_CHECKBOXDEG 10008
+#define ID_CHECKBOXENABLED 10009
+#define ID_TEXTCTRLTITLE 10010
 #define SYMBOL_NMEASENDOBJECTDLG_STYLE wxCAPTION|wxRESIZE_BORDER|wxSYSTEM_MENU|wxCLOSE_BOX|wxTAB_TRAVERSAL
 #define SYMBOL_NMEASENDOBJECTDLG_TITLE _("nmeaSendObjectDlg")
 #define SYMBOL_NMEASENDOBJECTDLG_IDNAME ID_NMEASENDOBJECT
@@ -278,6 +292,8 @@ public:
     void OnButtonOkClick( wxCommandEvent& event );
     void OnButtonCancelClick( wxCommandEvent& event );
     void OnUseDegreesClick ( wxCommandEvent& event );
+    void OnEnabledClick( wxCommandEvent& event );
+    void OnTitleUpdated( wxCommandEvent& event );
     wxBitmap GetBitmapResource( const wxString& name );
     wxIcon GetIconResource( const wxString& name );
     static bool ShowToolTips();
@@ -291,6 +307,8 @@ public:
     wxButton* itemOKButton;
     wxButton* itemCancelButton;
     wxCheckBox* itemCheckBoxUseDegrees;
+    wxCheckBox* itemCheckBoxEnabled;
+    wxTextCtrl* itemTextCtrlTitle;
 };
 
 
