@@ -995,7 +995,8 @@ void nmeaSendObjectDlg::CreateControls()
     itemRadioButtonTime->SetValue(false);
     itemFlexGridSizer4->Add(itemRadioButtonTime, 0, wxALIGN_LEFT|wxALIGN_CENTER_VERTICAL|wxALL, 5);
 
-    itemSpinCtrl = new wxSpinCtrl( itemDialog1, ID_SPINCTRL, wxT("1"), wxDefaultPosition, wxSize(40, -1), wxSP_ARROW_KEYS, 1, 100, 1 );
+    // Default size: at high DPI the arrows alone took up a fixed width of 40 pixels
+    itemSpinCtrl = new wxSpinCtrl( itemDialog1, ID_SPINCTRL, wxT("1"), wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 1, 100, 1 );
     itemSpinCtrl->Enable(false);
     itemFlexGridSizer4->Add(itemSpinCtrl, 0, wxALIGN_LEFT|wxALIGN_CENTER_VERTICAL|wxALL, 5);
 
